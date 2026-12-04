@@ -13,8 +13,7 @@
 #include "config.h"
 
 // Datos de la red específica a conectar
-#define TARGET_SSID CONFIG_EXAMPLE_WIFI_SSID
-#define TARGET_PASS CONFIG_EXAMPLE_WIFI_PASSWORD
+#include "config.h"
 
 void wifi_scan(wifi_ap_record_t *ap_records)
 {   
