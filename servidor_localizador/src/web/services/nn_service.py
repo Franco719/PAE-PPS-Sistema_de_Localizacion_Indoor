@@ -142,7 +142,7 @@ class NNService:
         return pd.DataFrame([data], columns=bssids)
     
     
-    def predict_position(self, nodo_id: int, filter_method: str, training_id: int = None):
+    def predict_position(self, nodo_id: int, filter_method: str, redis_records, training_id: int = None):
         # 1. Cargar el artefacto guardado.
         manager = ModelManager()
         file_charge = manager.get_nn(filter_method, training_id)
@@ -150,14 +150,14 @@ class NNService:
         if file_charge["success"]:
             
             artefact = file_charge["artefact"]
+            training_used_id = file_charge["training_id"]
 
             model = artefact["model"]
             label_encoder = artefact["label_encoder"]
             bssids = artefact["bssids"]
             filter_method = artefact["filter_method"]
 
-            # 2. Recuperar el último escaneo.
-            redis_records = redis_client.get_raw_reading(nodo_id)
+            # 2. Chequeo el escaneo.
             redis_networks = redis_records["networks"]
             
             if len(redis_networks) > 0:
@@ -190,22 +190,39 @@ class NNService:
                 room = label_encoder.inverse_transform(
                     prediction.astype(int)
                 )[0]
+                
+                input_data = {
+                    bssid: int(rssi)
+                    for bssid, rssi in entrance_data.iloc[0].items()
+                }
 
                 return {
                     "prediction_success": True,
                     "predicted_room": room,
+                    "nodo_id": nodo_id,
+                    "training_id": training_used_id,
                     "scan_date": datetime.fromisoformat(redis_records["scan_date"]),
-                    "filter_method": filter_method
+                    "filter_method": filter_method,
+                    "input": input_data,
+                    "prediction_date": datetime.now().isoformat()
                 }
             
             else:
                 return {
                     "prediction_success": False,
+                    "nodo_id": nodo_id,
+                    "training_id": training_used_id,
+                    "filter_method": filter_method,
+                    "prediction_date": datetime.now().isoformat(),
                     "error": f"No hay registros de comunicacion del nodo con id {nodo_id}"
                 }
         
         else:
             return {
                 "prediction_success": False,
+                "nodo_id": nodo_id,
+                "training_id": training_id,
+                "filter_method": filter_method,
+                "prediction_date": datetime.now().isoformat(),
                 "error": file_charge["error"]
             }

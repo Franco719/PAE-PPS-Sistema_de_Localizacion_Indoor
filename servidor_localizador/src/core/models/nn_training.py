@@ -11,7 +11,7 @@ class TrainingState(Enum):
 
 
 class Training(db.Model):
-    __tablename__ = 'training'
+    __tablename__ = 'Training'
     
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     name = db.Column(db.String(100), nullable=True)

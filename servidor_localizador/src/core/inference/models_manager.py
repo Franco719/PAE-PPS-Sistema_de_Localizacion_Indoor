@@ -78,7 +78,7 @@ class ModelManager:
         if actual_hash != training.model_hash:
             return {"success": False, "error": "El archivo del modelo fue alterado."}
 
-        return {"success": True, "artefact": joblib.load(path)}
+        return {"success": True, "artefact": joblib.load(path), "training_id": training.id}
     
     
     def calculate_hash(self, ruta):

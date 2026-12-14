@@ -5,7 +5,7 @@ from sqlalchemy import func
 
 
 class KalmanState(db.Model):
-    __tablename__ = 'kalman_state'
+    __tablename__ = 'KalmanState'
 
     #id = db.Column(db.Integer, primary_key=True)
     nodo_id = db.Column(db.Integer, nullable=False, primary_key=True)

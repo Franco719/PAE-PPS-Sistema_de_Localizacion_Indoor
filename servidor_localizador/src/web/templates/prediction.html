@@ -9,19 +9,58 @@
             Predicción de ubicación
         </h1>
 
-        <form action="{{ url_for('modulo_prediccion.predict') }}"
-              method="POST"
-              class="text-center">
+        <!-- Mensajes flash -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="mb-6 space-y-2">
+                    {% for category, message in messages %}
+                        <div class="p-3 rounded-lg text-sm
+                            {% if category == 'error' %}
+                                bg-red-100 text-red-800
+                            {% else %}
+                                bg-green-100 text-green-800
+                            {% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
 
-            <button type="submit"
-                    class="bg-blue-600 hover:bg-blue-700 text-white
-                           font-semibold py-2 px-6 rounded-lg">
-                Realizar predicción
-            </button>
 
-        </form>
+        {% set has_predictions = (
+            kalman_prediction is defined or
+            median_prediction is defined or
+            mean_prediction is defined or
+            ninguno_prediction is defined
+        ) %}
 
-        {% if prediction_kalman or prediction_median or prediction_mean or prediction_ninguno %}
+
+        <!-- FORMULARIO INICIAL -->
+        {% if not has_predictions %}
+
+            <form action="{{ url_for('modulo_prediccion.predict') }}"
+                method="POST"
+                class="max-w-md mx-auto text-center">
+
+                <p class="text-sm text-gray-600 mb-5">
+                    Realizá una predicción para conocer la ubicación estimada
+                    mediante los distintos métodos de filtrado.
+                </p>
+
+                <button type="submit"
+                        class="bg-blue-600 hover:bg-blue-700 text-white
+                            font-semibold py-2 px-6 rounded-lg">
+                    Realizar predicción
+                </button>
+
+            </form>
+
+        {% endif %}
+
+
+        <!-- RESULTADOS DE LAS PREDICCIONES -->
+        {% if has_predictions %}
 
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mt-8">
 
@@ -32,7 +71,7 @@
                         Modelo Kalman
                     </h2>
 
-                    {% if prediction_kalman.prediction_success %}
+                    {% if kalman_prediction.prediction_success %}
 
                         <div class="bg-green-100 rounded-lg p-4 text-center">
 
@@ -41,7 +80,7 @@
                             </p>
 
                             <p class="text-3xl font-bold text-green-900 mt-2">
-                                {{ prediction_kalman.predicted_room }}
+                                {{ kalman_prediction.predicted_room }}
                             </p>
 
                         </div>
@@ -50,12 +89,12 @@
 
                             <p>
                                 <strong>Filtrado:</strong>
-                                {{ prediction_kalman.filter_method }}
+                                {{ kalman_prediction.filter_method }}
                             </p>
 
                             <p>
                                 <strong>Último escaneo:</strong>
-                                {{ prediction_kalman.scan_date.strftime("%d/%m/%Y %H:%M:%S") }}
+                                {{ kalman_prediction.scan_date.strftime("%d/%m/%Y %H:%M:%S") }}
                             </p>
 
                         </div>
@@ -69,7 +108,7 @@
                             </p>
 
                             <p class="text-sm text-red-700 mt-2">
-                                {{ prediction_kalman.error }}
+                                {{ kalman_prediction.error }}
                             </p>
 
                         </div>
@@ -86,7 +125,7 @@
                         Modelo Mediana
                     </h2>
 
-                    {% if prediction_median.prediction_success %}
+                    {% if median_prediction.prediction_success %}
 
                         <div class="bg-green-100 rounded-lg p-4 text-center">
 
@@ -95,7 +134,7 @@
                             </p>
 
                             <p class="text-3xl font-bold text-green-900 mt-2">
-                                {{ prediction_median.predicted_room }}
+                                {{ median_prediction.predicted_room }}
                             </p>
 
                         </div>
@@ -104,12 +143,12 @@
 
                             <p>
                                 <strong>Filtrado:</strong>
-                                {{ prediction_median.filter_method }}
+                                {{ median_prediction.filter_method }}
                             </p>
 
                             <p>
                                 <strong>Último escaneo:</strong>
-                                {{ prediction_median.scan_date.strftime("%d/%m/%Y %H:%M:%S") }}
+                                {{ median_prediction.scan_date.strftime("%d/%m/%Y %H:%M:%S") }}
                             </p>
 
                         </div>
@@ -123,7 +162,7 @@
                             </p>
 
                             <p class="text-sm text-red-700 mt-2">
-                                {{ prediction_median.error }}
+                                {{ median_prediction.error }}
                             </p>
 
                         </div>
@@ -140,7 +179,7 @@
                         Modelo Media
                     </h2>
 
-                    {% if prediction_mean.prediction_success %}
+                    {% if mean_prediction.prediction_success %}
 
                         <div class="bg-green-100 rounded-lg p-4 text-center">
 
@@ -149,7 +188,7 @@
                             </p>
 
                             <p class="text-3xl font-bold text-green-900 mt-2">
-                                {{ prediction_mean.predicted_room }}
+                                {{ mean_prediction.predicted_room }}
                             </p>
 
                         </div>
@@ -158,12 +197,12 @@
 
                             <p>
                                 <strong>Filtrado:</strong>
-                                {{ prediction_mean.filter_method }}
+                                {{ mean_prediction.filter_method }}
                             </p>
 
                             <p>
                                 <strong>Último escaneo:</strong>
-                                {{ prediction_mean.scan_date.strftime("%d/%m/%Y %H:%M:%S") }}
+                                {{ mean_prediction.scan_date.strftime("%d/%m/%Y %H:%M:%S") }}
                             </p>
 
                         </div>
@@ -177,7 +216,7 @@
                             </p>
 
                             <p class="text-sm text-red-700 mt-2">
-                                {{ prediction_mean.error }}
+                                {{ mean_prediction.error }}
                             </p>
 
                         </div>
@@ -188,13 +227,13 @@
 
 
                 <!-- Modelo sin filtro -->
-                 <div class="p-5 rounded-lg border border-gray-200">
+                <div class="p-5 rounded-lg border border-gray-200">
 
                     <h2 class="text-lg font-bold text-gray-800 mb-4 text-center">
                         Modelo Sin Filtro
                     </h2>
 
-                    {% if prediction_ninguno.prediction_success %}
+                    {% if ninguno_prediction.prediction_success %}
 
                         <div class="bg-green-100 rounded-lg p-4 text-center">
 
@@ -203,7 +242,7 @@
                             </p>
 
                             <p class="text-3xl font-bold text-green-900 mt-2">
-                                {{ prediction_ninguno.predicted_room }}
+                                {{ ninguno_prediction.predicted_room }}
                             </p>
 
                         </div>
@@ -212,12 +251,12 @@
 
                             <p>
                                 <strong>Filtrado:</strong>
-                                {{ prediction_ninguno.filter_method }}
+                                {{ ninguno_prediction.filter_method }}
                             </p>
 
                             <p>
                                 <strong>Último escaneo:</strong>
-                                {{ prediction_ninguno.scan_date.strftime("%d/%m/%Y %H:%M:%S") }}
+                                {{ ninguno_prediction.scan_date.strftime("%d/%m/%Y %H:%M:%S") }}
                             </p>
 
                         </div>
@@ -231,7 +270,7 @@
                             </p>
 
                             <p class="text-sm text-red-700 mt-2">
-                                {{ prediction_ninguno.error }}
+                                {{ ninguno_prediction.error }}
                             </p>
 
                         </div>
@@ -242,10 +281,84 @@
 
             </div>
 
+
+            <!-- FORMULARIO PARA VALIDAR LAS PREDICCIONES -->
+            <div class="max-w-md mx-auto mt-10 border-t border-gray-200 pt-8">
+
+                <h2 class="text-xl font-bold text-gray-800 text-center mb-2">
+                    Validar predicciones
+                </h2>
+
+                <p class="text-sm text-gray-600 text-center mb-6">
+                    Indicá la sala real para comparar los resultados obtenidos
+                    con la ubicación correcta.
+                </p>
+
+                <form action="{{ url_for('modulo_prediccion.save_real_room') }}"
+                    method="POST"
+                    class="text-center">
+
+                    <div class="mb-5 text-left">
+
+                        <label for="validation_real_room"
+                            class="block text-sm font-semibold text-gray-700 mb-2">
+                            Sala real (opcional)
+                        </label>
+
+                        <select name="real_room"
+                                id="validation_real_room"
+                                class="w-full border border-gray-300 rounded-lg
+                                    p-2.5 focus:ring-blue-500 focus:border-blue-500">
+
+                            <option value="" selected>
+                                No validar predicciones
+                            </option>
+
+                            {% for room in rooms %}
+                                <option value="{{ room }}">{{ room }}</option>
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+                    {% if kalman_prediction.history_id %}
+                        <input type="hidden"
+                            name="kalman_prediction_id"
+                            value="{{ kalman_prediction.history_id }}">
+                    {% endif %}
+
+                    {% if median_prediction.history_id %}
+                        <input type="hidden"
+                            name="median_prediction_id"
+                            value="{{ median_prediction.history_id }}">
+                    {% endif %}
+
+                    {% if mean_prediction.history_id %}
+                        <input type="hidden"
+                            name="mean_prediction_id"
+                            value="{{ mean_prediction.history_id }}">
+                    {% endif %}
+
+                    {% if ninguno_prediction.history_id %}
+                        <input type="hidden"
+                            name="ninguno_prediction_id"
+                            value="{{ ninguno_prediction.history_id }}">
+                    {% endif %}
+
+                    <button type="submit"
+                            class="bg-green-600 hover:bg-green-700 text-white
+                                font-semibold py-2 px-6 rounded-lg">
+                        Continuar
+                    </button>
+
+                </form>
+
+            </div>
+
         {% endif %}
 
     </div>
 
 </div>
-
 {% endblock %}

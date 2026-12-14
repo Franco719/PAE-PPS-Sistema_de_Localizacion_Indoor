@@ -3,11 +3,11 @@ from datetime import datetime
 import pandas as pd
 
 class WiFiSample(db.Model):
-    __tablename__ = 'wifi_sample'
+    __tablename__ = 'WifiSample'
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     nodo_id = db.Column(db.Integer, nullable=False)
-    room = db.Column(db.String(50), nullable=False)
+    room = db.Column(db.String(50), nullable=False, index=True)
     bssid = db.Column(db.String(50), nullable=False)
     ssid = db.Column(db.String(32), nullable=False)
     rssi_raw = db.Column(db.Integer, nullable=False)
@@ -34,6 +34,13 @@ class WiFiSample(db.Model):
     @classmethod
     def get_samples_order_by_time(cls):
         return cls.query.order_by(cls.record_date).all()
+    
+    @classmethod
+    def get_rooms(cls):
+        return [
+            room[0] for room in
+                cls.query.with_entities(cls.room).distinct().order_by(cls.room).all()
+        ]
     
     def update_filtered_rssi(self, rssi_filtered: dict):
         
