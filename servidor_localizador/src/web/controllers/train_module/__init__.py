@@ -7,6 +7,7 @@ from src.web.services.nn_service import NNService
 from src.core.models.nn_training import Training
 from src.web.schemas.training_module import pre_training_schema, change_name_schema
 from marshmallow import ValidationError
+from src.web.services.wifi_sample_statistics_service import SampleStatisticsService
 
 
 bp = Blueprint("modulo_entrenamiento", __name__, url_prefix="/modulo_entrenamiento")
@@ -113,3 +114,11 @@ def toggle_model_activation(training_id: int):
         flash("El modelo se desactivó correctamente.", "success")
         
     return redirect(url_for("modulo_entrenamiento.training_view"))
+
+
+@bp.route('/estadisticas_muestras', methods=['GET'])
+def sample_statistics():
+
+    statistics = SampleStatisticsService.get_room_distribution()
+
+    return jsonify(statistics)

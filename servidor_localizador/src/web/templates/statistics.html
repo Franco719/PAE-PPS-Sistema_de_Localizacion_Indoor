@@ -1,0 +1,322 @@
+{% extends "index.html" %}
+
+{% block title %}Estadísticas de predicciones{% endblock %}
+
+{% block content %}
+
+<div class="container mx-auto px-4 py-8">
+
+    <!-- Encabezado -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-800">
+            Estadísticas de predicciones
+        </h1>
+        <p class="mt-2 text-gray-500">
+            Información sobre el rendimiento del sistema de localización.
+        </p>
+    </div>
+
+    <!-- Indicadores generales -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+
+        <div class="bg-white rounded-xl shadow p-6 border-l-4 border-blue-500">
+            <p class="text-sm text-gray-500">Total de predicciones</p>
+            <p class="text-3xl font-bold text-gray-800 mt-2">
+                {{ statistics.general.total }}
+            </p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow p-6 border-l-4 border-green-500">
+            <p class="text-sm text-gray-500">Predicciones validadas</p>
+            <p class="text-3xl font-bold text-gray-800 mt-2">
+                {{ statistics.general.validated }}
+            </p>
+            <p class="text-sm text-gray-400 mt-1">
+                {{ statistics.general.validation_percentage }}% del total
+            </p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow p-6 border-l-4 border-yellow-500">
+            <p class="text-sm text-gray-500">Pendientes de validación</p>
+            <p class="text-3xl font-bold text-gray-800 mt-2">
+                {{ statistics.general.pending }}
+            </p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow p-6 border-l-4 border-purple-500">
+            <p class="text-sm text-gray-500">Precisión general</p>
+            <p class="text-3xl font-bold text-gray-800 mt-2">
+                {{ statistics.general.accuracy }}%
+            </p>
+            <p class="text-sm text-gray-400 mt-1">
+                Sobre las predicciones validadas
+            </p>
+        </div>
+
+    </div>
+
+    <!-- Gráficos principales -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+
+        <!-- Aciertos y errores -->
+        <div class="bg-white rounded-xl shadow p-6">
+            <h2 class="text-lg font-semibold text-gray-800 mb-1">
+                Resultado de las predicciones
+            </h2>
+            <p class="text-sm text-gray-500 mb-4">
+                Distribución de aciertos y errores entre las predicciones validadas.
+            </p>
+
+            <div class="relative h-72">
+                <canvas id="accuracyChart"></canvas>
+            </div>
+
+            <div class="mt-4 flex justify-around text-sm text-gray-600">
+                <span>
+                    Aciertos:
+                    <strong>{{ statistics.general.correct }}</strong>
+                </span>
+                <span>
+                    Errores:
+                    <strong>{{ statistics.general.incorrect }}</strong>
+                </span>
+            </div>
+        </div>
+
+        <!-- Comparación de filtros -->
+        <div class="bg-white rounded-xl shadow p-6">
+            <h2 class="text-lg font-semibold text-gray-800 mb-1">
+                Comparación de métodos de filtrado
+            </h2>
+            <p class="text-sm text-gray-500 mb-4">
+                Porcentaje de aciertos de cada método.
+            </p>
+
+            <div class="relative h-72">
+                <canvas id="filterChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Evolución temporal -->
+    <div class="bg-white rounded-xl shadow p-6 mb-8">
+        <h2 class="text-lg font-semibold text-gray-800 mb-1">
+            Evolución de las predicciones
+        </h2>
+        <p class="text-sm text-gray-500 mb-4">
+            Cantidad de predicciones y predicciones validadas a lo largo del tiempo.
+        </p>
+
+        <div class="relative h-80">
+            <canvas id="dailyChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Estadísticas por sala -->
+    <div class="bg-white rounded-xl shadow p-6 mb-8">
+
+        <h2 class="text-lg font-semibold text-gray-800 mb-1">
+            Rendimiento por sala
+        </h2>
+        <p class="text-sm text-gray-500 mb-6">
+            Precisión del sistema según la sala real.
+        </p>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left text-gray-600">
+
+                <thead class="text-xs uppercase bg-gray-50 text-gray-700">
+                    <tr>
+                        <th class="px-4 py-3">Sala</th>
+                        <th class="px-4 py-3">Total validado</th>
+                        <th class="px-4 py-3">Aciertos</th>
+                        <th class="px-4 py-3">Errores</th>
+                        <th class="px-4 py-3">Precisión</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for room in statistics.rooms %}
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="px-4 py-3 font-medium text-gray-800">
+                            {{ room.room }}
+                        </td>
+                        <td class="px-4 py-3">{{ room.total }}</td>
+                        <td class="px-4 py-3 text-green-600">
+                            {{ room.correct }}
+                        </td>
+                        <td class="px-4 py-3 text-red-600">
+                            {{ room.incorrect }}
+                        </td>
+                        <td class="px-4 py-3 font-semibold">
+                            {{ room.accuracy }}%
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="px-4 py-6 text-center text-gray-400">
+                            Todavía no hay predicciones validadas.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+    </div>
+
+    <!-- Matriz de confusión -->
+    <div class="bg-white rounded-xl shadow p-6 mb-8">
+
+        <h2 class="text-lg font-semibold text-gray-800 mb-1">
+            Matriz de confusión
+        </h2>
+        <p class="text-sm text-gray-500 mb-6">
+            Comparación entre las salas reales y las salas predichas.
+        </p>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-center text-gray-600">
+
+                <thead class="bg-gray-50 text-gray-700">
+                    <tr>
+                        <th class="px-4 py-3">Sala real</th>
+                        <th class="px-4 py-3">Sala predicha</th>
+                        <th class="px-4 py-3">Cantidad</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in statistics.confusion_matrix %}
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="px-4 py-3">{{ item.real_room }}</td>
+                        <td class="px-4 py-3">{{ item.predicted_room }}</td>
+                        <td class="px-4 py-3 font-semibold">
+                            {{ item.total }}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="px-4 py-6 text-gray-400">
+                            Todavía no hay datos suficientes para generar la matriz.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+    // Datos provenientes de Flask
+    const general = {{ statistics.general | tojson }};
+    const filters = {{ statistics.filters | tojson }};
+    const daily = {{ statistics.daily | tojson }};
+
+
+    // Gráfico de aciertos y errores
+    new Chart(document.getElementById("accuracyChart"), {
+        type: "pie",
+        data: {
+            labels: ["Aciertos", "Errores"],
+            datasets: [{
+                data: [general.correct, general.incorrect],
+                backgroundColor: ["#22c55e", "#ef4444"],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: "bottom"
+                }
+            }
+        }
+    });
+
+
+    // Comparación de filtros
+    new Chart(document.getElementById("filterChart"), {
+        type: "bar",
+        data: {
+            labels: filters.map(item => item.filter_method),
+            datasets: [{
+                label: "Precisión (%)",
+                data: filters.map(item => item.accuracy),
+                backgroundColor: "#3b82f6",
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    title: {
+                        display: true,
+                        text: "Porcentaje de aciertos"
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+
+
+    // Evolución temporal
+    new Chart(document.getElementById("dailyChart"), {
+        type: "line",
+        data: {
+            labels: daily.map(item => item.date),
+            datasets: [
+                {
+                    label: "Predicciones",
+                    data: daily.map(item => item.total),
+                    borderColor: "#3b82f6",
+                    backgroundColor: "rgba(59, 130, 246, 0.1)",
+                    tension: 0.3,
+                    fill: true
+                },
+                {
+                    label: "Validadas",
+                    data: daily.map(item => item.validated),
+                    borderColor: "#22c55e",
+                    backgroundColor: "rgba(34, 197, 94, 0.1)",
+                    tension: 0.3,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+    });
+
+</script>
+
+{% endblock %}

@@ -5,7 +5,6 @@
 {% block content %}
 
 <div class="max-w-7xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
-
     <!-- PRESENTACIÓN -->
     <section class="text-center mb-12">
 
@@ -35,7 +34,7 @@
             Módulos del sistema
         </h2>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
 
 
             <!-- MUESTREO -->
@@ -59,9 +58,9 @@
                 </p>
 
                 <a href="{{ url_for('modulo_muestreo.sample_view') }}"
-                   class="mt-6 inline-flex justify-center items-center
-                          bg-blue-600 hover:bg-blue-700 text-white
-                          font-semibold py-2.5 px-4 rounded-lg transition">
+                class="mt-6 inline-flex justify-center items-center
+                        bg-blue-600 hover:bg-blue-700 text-white
+                        font-semibold py-2.5 px-4 rounded-lg transition">
 
                     Ir al módulo →
 
@@ -91,9 +90,9 @@
                 </p>
 
                 <a href="{{ url_for('modulo_entrenamiento.training_view') }}"
-                   class="mt-6 inline-flex justify-center items-center
-                          bg-blue-600 hover:bg-blue-700 text-white
-                          font-semibold py-2.5 px-4 rounded-lg transition">
+                class="mt-6 inline-flex justify-center items-center
+                        bg-blue-600 hover:bg-blue-700 text-white
+                        font-semibold py-2.5 px-4 rounded-lg transition">
 
                     Ir al módulo →
 
@@ -124,9 +123,42 @@
                 </p>
 
                 <a href="{{ url_for('modulo_prediccion.prediction_view') }}"
-                   class="mt-6 inline-flex justify-center items-center
-                          bg-blue-600 hover:bg-blue-700 text-white
-                          font-semibold py-2.5 px-4 rounded-lg transition">
+                class="mt-6 inline-flex justify-center items-center
+                        bg-blue-600 hover:bg-blue-700 text-white
+                        font-semibold py-2.5 px-4 rounded-lg transition">
+
+                    Ir al módulo →
+
+                </a>
+
+            </div>
+
+
+            <!-- ESTADÍSTICAS -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200
+                        p-6 flex flex-col">
+
+                <div class="text-4xl mb-4">
+                    📊
+                </div>
+
+                <h3 class="text-lg font-bold text-gray-800 mb-2">
+                    Estadísticas
+                </h3>
+
+                <p class="text-sm text-gray-500 leading-relaxed flex-grow">
+
+                    Consultá las métricas de rendimiento del sistema.
+                    Analizá los aciertos y errores de las predicciones,
+                    compará los métodos de filtrado y estudiá la precisión
+                    de la localización por sala.
+
+                </p>
+
+                <a href="{{ url_for('estadisticas_predicciones.statistics_view') }}"
+                class="mt-6 inline-flex justify-center items-center
+                        bg-blue-600 hover:bg-blue-700 text-white
+                        font-semibold py-2.5 px-4 rounded-lg transition">
 
                     Ir al módulo →
 
@@ -150,8 +182,8 @@
         <p class="text-sm text-blue-800 leading-relaxed">
 
             El sistema utiliza mediciones de intensidad de señal recibida
-            (RSSI) de redes Wi-Fi, usando su BSSID para identificarlas, para 
-            estimar la ubicación de dispositivos dentro de un entorno cerrado, 
+            (RSSI) de redes Wi-Fi, usando su BSSID para identificarlas, para
+            estimar la ubicación de dispositivos dentro de un entorno cerrado,
             mediante modelos de aprendizaje automático.
 
         </p>

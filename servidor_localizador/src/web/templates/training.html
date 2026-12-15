@@ -155,6 +155,68 @@
 
         </section>
 
+        <!-- ============================== -->
+        <!-- DISTRIBUCIÓN DE MUESTRAS -->
+        <!-- ============================== -->
+
+        <section class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
+
+            <div class="mb-5">
+                <h2 class="text-xl font-bold text-gray-800">
+                    📊 Distribución de muestras por sala
+                </h2>
+
+                <p class="text-sm text-gray-500 mt-1">
+                    Consultá qué porcentaje de los escaneos corresponde a cada sala
+                    según el método de filtrado seleccionado.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+
+                <!-- GRÁFICO -->
+                <div class="flex justify-center">
+                    <div class="w-full max-w-xs">
+                        <canvas id="room-distribution-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- INFORMACIÓN -->
+                <div>
+
+                    <div class="mb-4">
+                        <p class="text-sm text-gray-500">
+                            Total de muestras disponibles
+                        </p>
+
+                        <p id="total-samples"
+                        class="text-3xl font-bold text-gray-800">
+                            —
+                        </p>
+                    </div>
+
+                    <div id="room-distribution-details"
+                        class="space-y-3">
+
+                        <p class="text-sm text-gray-500">
+                            Cargando distribución...
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div id="distribution-empty"
+                class="hidden mt-4 p-4 bg-yellow-50 border border-yellow-200
+                        rounded-lg text-sm text-yellow-800">
+
+                No hay muestras disponibles para el método de filtrado seleccionado.
+
+            </div>
+
+        </section>
 
         <!-- ============================== -->
         <!-- LISTADO DE ENTRENAMIENTOS -->
@@ -598,6 +660,8 @@
 
 {% block scripts %}
 
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
     <script>
 
         function confirmDelete(form) {
@@ -670,6 +734,111 @@
             });
 
         }
+
+        async function updateRoomDistribution() {
+
+        let roomDistributionChart = null;
+        const totalElement = document.getElementById("total-samples");
+        const detailsElement = document.getElementById("room-distribution-details");
+        const emptyElement = document.getElementById("distribution-empty");
+
+        try {
+
+            const response = await fetch(
+                "{{ url_for('modulo_entrenamiento.sample_statistics') }}"
+            );
+
+            if (!response.ok) {
+                throw new Error("No se pudieron obtener las estadísticas.");
+            }
+
+            const data = await response.json();
+
+            totalElement.textContent = data.total;
+            detailsElement.replaceChildren();
+
+            if (data.total === 0) {
+
+                emptyElement.classList.remove("hidden");
+
+                if (roomDistributionChart) {
+                    roomDistributionChart.destroy();
+                    roomDistributionChart = null;
+                }
+
+                return;
+            }
+
+            emptyElement.classList.add("hidden");
+
+            data.rooms.forEach(room => {
+
+                const container = document.createElement("div");
+                container.className = "flex justify-between items-center gap-4";
+
+                const name = document.createElement("span");
+                name.className = "text-sm text-gray-700 font-medium";
+                name.textContent = room.name;
+
+                const percentage = document.createElement("span");
+                percentage.className = "text-sm font-semibold text-gray-800";
+                percentage.textContent =
+                    `${room.percentage}% (${room.count})`;
+
+                container.appendChild(name);
+                container.appendChild(percentage);
+
+                detailsElement.appendChild(container);
+            });
+
+            const labels = data.rooms.map(room => room.name);
+            const values = data.rooms.map(room => room.count);
+
+            const chartContext = document
+                .getElementById("room-distribution-chart")
+                .getContext("2d");
+
+            if (roomDistributionChart) {
+                roomDistributionChart.destroy();
+            }
+
+            roomDistributionChart = new Chart(chartContext, {
+                type: "doughnut",
+
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+
+                    plugins: {
+                        legend: {
+                            position: "bottom"
+                        }
+                    }
+                }
+            });
+
+        } catch (error) {
+
+            console.error(error);
+
+            totalElement.textContent = "—";
+            detailsElement.textContent =
+                "No se pudo cargar la distribución de muestras.";
+
+            emptyElement.classList.add("hidden");
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        updateRoomDistribution();
+    });
 
     </script>
 
