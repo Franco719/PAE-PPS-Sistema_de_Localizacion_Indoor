@@ -3,6 +3,7 @@ from src.core.database.redis_client import db as redis_db, save_raw_reading
 from src.core.filters.filter_manager import sample_filters
 from src.core.database import db
 from src.core.models.wifi_sample import WiFiSample
+from src.core.models.scan import Scan
 from src.web.schemas.esp32_receiver import wifi_records_schema
 from marshmallow import ValidationError
 from dotenv import load_dotenv
@@ -50,6 +51,9 @@ def get_esp32_data():
         print(f"📡 [Nodo {nodo_id}] Guardadas {len(validated_data["networks"])} redes validadas en Redis.")
     
     else:
+        
+        session_id = redis_db.get("Session_ID")
+        scan = Scan.create_scan(session_id=session_id, nodo_id=nodo_id, room=room)
         # Modo entrenamiento: Recorre la lista validada e iserta en la Base de Datos
         print(f"📥 [ENTRENAMIENTO - {room}] Guardando ráfaga en Base de Datos Local.")
         
@@ -62,7 +66,8 @@ def get_esp32_data():
                 room=room,
                 ssid=network.get("ssid"),
                 bssid=network.get("bssid"),
-                rssi_raw=rssi_raw
+                rssi_raw=rssi_raw,
+                scan_id=scan.id
             )
             
             rssi_filtered = sample_filters.filter(network.get("bssid"), rssi_raw)

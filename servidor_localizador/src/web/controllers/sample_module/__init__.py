@@ -2,12 +2,14 @@ from flask import request, jsonify, Blueprint, render_template, redirect, url_fo
 #from src.core.filters.filter_factory import crear_filtro
 #from src.core.database import db as pg_db
 from src.core.database.redis_client import db as redis_db
+from src.core.database import db
 from src.core.models.wifi_sample import WiFiSample
 #from src.core.inference.modelo_red import ModeloNN
 #from src.core.inference.gestor_modelos import GestorModelos
 from src.web.schemas.sample_module import pre_sample_schema
 from marshmallow import ValidationError
 from src.core.filters.filter_manager import sample_filters
+from src.core.models.session_scan import SessionScan
 #import pandas as pd
 #from servidor_localizador.src.core.task_entrenamiento import probar_celery
 
@@ -48,6 +50,10 @@ def start_sample():
         
         redis_db.set("Actual_Room", room, ex=300)
         redis_db.set("Nodo_ID", nodo_id, ex=300)
+        session = SessionScan.create_session_scan(nodo_id=nodo_id, room=room)
+        redis_db.set("Session_ID", session.id, ex=320)  # Lo dejo unos segundos más, para que cuando lo 
+                                                        # detecte el front al llamar para nuevas mediciones, 
+                                                        # actualice a cuando terminó la session.
         #redis_db.set("Filter_Method", method, ex=300)
         
         #new_room = redis_db.get("Actual_Room")
@@ -74,7 +80,7 @@ def get_new_samples():
     nodo_id = redis_db.get("Nodo_ID")
     
     if not actual_room:
-
+        SessionScan.close_session_scan_by_id(redis_db.get("Session_ID"))
         return jsonify({
             "active": False,
             "samples": []

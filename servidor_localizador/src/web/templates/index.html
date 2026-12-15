@@ -94,6 +94,13 @@
 
                     </a>
 
+                    <a href="{{ url_for('modulo_gestion_muestras.management_view') }}"
+                        class="px-4 py-2 rounded-lg text-sm font-medium transition
+                        {{ 'bg-blue-100 text-blue-700' if request.endpoint == 'samples_manager_module.management_view'
+                          else 'text-gray-600 hover:bg-gray-100' }}">
+                        Gestión de Muestras
+                    </a>
+
                 </div>
 
             </div>

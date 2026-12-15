@@ -1,0 +1,539 @@
+{% extends "index.html" %}
+
+{% block title %}Gestión de muestras{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-8">
+
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-800">
+            Gestión de muestras
+        </h1>
+        <p class="text-gray-500 mt-2">
+            Administrá las sesiones de recopilación, sus escaneos
+            y las muestras registradas.
+        </p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-xl font-semibold text-gray-800">
+                Sesiones de recopilación
+            </h2>
+
+            <button
+                onclick="loadSessions(currentSessionPage)"
+                class="px-4 py-2 text-sm rounded-lg bg-gray-100 hover:bg-gray-200"
+            >
+                Actualizar
+            </button>
+        </div>
+
+        <div id="sessions-container" class="space-y-4">
+            <p class="text-gray-500 text-center py-8">
+                Cargando sesiones...
+            </p>
+        </div>
+
+        <div id="sessions-pagination" class="mt-6"></div>
+
+    </div>
+</div>
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+
+const API_SESSIONS = {{ url_for(
+    'modulo_gestion_muestras.get_sessions'
+)|tojson }};
+
+const API_SESSION_SCANS = {{ url_for(
+    'modulo_gestion_muestras.get_session_scans',
+    session_id=0
+)|tojson }};
+
+const API_SCAN_SAMPLES = {{ url_for(
+    'modulo_gestion_muestras.get_scan_samples',
+    scan_id=0
+)|tojson }};
+
+const API_DELETE_SESSION = {{ url_for(
+    'modulo_gestion_muestras.delete_session',
+    session_id=0
+)|tojson }};
+
+const API_DELETE_SCAN = {{ url_for(
+    'modulo_gestion_muestras.delete_scan',
+    scan_id=0
+)|tojson }};
+
+
+let currentSessionPage = 1;
+const PER_PAGE = 10;
+
+
+// --------------------------------------------------
+// UTILIDADES
+// --------------------------------------------------
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+
+function formatDate(value) {
+    if (!value) return "Sin finalizar";
+
+    return new Date(value).toLocaleString("es-AR");
+}
+
+
+function renderPagination(data, container, callback) {
+    container.innerHTML = "";
+
+    if (data.total_pages <= 1) return;
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "flex justify-between items-center";
+
+    const info = document.createElement("span");
+    info.className = "text-sm text-gray-500";
+    info.textContent =
+        `Página ${data.page} de ${data.total_pages} (${data.total} registros)`;
+
+    const buttons = document.createElement("div");
+    buttons.className = "flex gap-2";
+
+    const previous = document.createElement("button");
+    previous.textContent = "Anterior";
+    previous.disabled = !data.has_previous;
+    previous.className = "px-3 py-2 rounded bg-gray-100 disabled:opacity-40";
+    previous.onclick = () => callback(data.page - 1);
+
+    const next = document.createElement("button");
+    next.textContent = "Siguiente";
+    next.disabled = !data.has_next;
+    next.className = "px-3 py-2 rounded bg-gray-100 disabled:opacity-40";
+    next.onclick = () => callback(data.page + 1);
+
+    buttons.append(previous, next);
+    wrapper.append(info, buttons);
+    container.appendChild(wrapper);
+}
+
+
+// --------------------------------------------------
+// SESIONES
+// --------------------------------------------------
+
+async function loadSessions(page = 1) {
+    currentSessionPage = page;
+
+    const container = document.getElementById("sessions-container");
+    const pagination = document.getElementById("sessions-pagination");
+
+    container.innerHTML = `
+        <p class="text-gray-500 text-center py-8">
+            Cargando sesiones...
+        </p>
+    `;
+
+    try {
+        const response = await fetch(
+            `${API_SESSIONS}?page=${page}&per_page=${PER_PAGE}`
+        );
+
+        if (!response.ok) throw new Error("Error al obtener sesiones.");
+
+        const data = await response.json();
+
+        container.replaceChildren();
+
+        if (data.items.length === 0) {
+            container.innerHTML = `
+                <p class="text-gray-500 text-center py-8">
+                    No hay sesiones registradas.
+                </p>
+            `;
+            pagination.replaceChildren();
+            return;
+        }
+
+        data.items.forEach(session => {
+            const card = document.createElement("div");
+
+            card.className =
+                "border border-gray-200 rounded-lg p-4";
+
+            card.innerHTML = `
+                <div class="flex flex-col md:flex-row md:items-center
+                            justify-between gap-4">
+
+                    <details class="flex-1 min-w-0"
+                             data-session-id="${session.id}">
+
+                        <summary class="cursor-pointer list-none">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-semibold text-gray-800">
+                                    Sesión #${session.id}
+                                </span>
+
+                                <span class="text-sm text-gray-500">
+                                    ${escapeHTML(session.room)}
+                                </span>
+
+                                <span class="text-xs bg-blue-100 text-blue-700
+                                             px-2 py-1 rounded">
+                                    Nodo ${escapeHTML(session.nodo_id)}
+                                </span>
+                            </div>
+
+                            <div class="text-sm text-gray-500 mt-2">
+                                Inicio: ${formatDate(session.start_date)}
+                                <br>
+                                Fin: ${formatDate(session.finish_date)}
+                            </div>
+
+                            <div class="flex gap-4 mt-2 text-sm">
+                                <span>
+                                    ${session.scan_count} escaneos
+                                </span>
+                                <span>
+                                    ${session.sample_count} muestras
+                                </span>
+                            </div>
+                        </summary>
+
+                        <div class="session-scans mt-4 pl-3 border-l-2
+                                    border-gray-200">
+                            <p class="text-sm text-gray-500">
+                                Desplegá para consultar los escaneos.
+                            </p>
+                        </div>
+
+                    </details>
+
+                    <button
+                        class="delete-session px-3 py-2 text-sm rounded-lg
+                               bg-red-50 text-red-600 hover:bg-red-100"
+                        data-id="${session.id}">
+                        Eliminar sesión
+                    </button>
+
+                </div>
+            `;
+
+            const details = card.querySelector("details");
+
+            details.addEventListener("toggle", () => {
+                if (details.open && !details.dataset.loaded) {
+                    loadScans(session.id, details);
+                }
+            });
+
+            card.querySelector(".delete-session").addEventListener(
+                "click",
+                () => deleteSession(session.id)
+            );
+
+            container.appendChild(card);
+        });
+
+        renderPagination(
+            data,
+            pagination,
+            loadSessions
+        );
+
+    } catch (error) {
+        console.error(error);
+        container.textContent = "No se pudieron cargar las sesiones.";
+    }
+}
+
+
+// --------------------------------------------------
+// ESCANEOS
+// --------------------------------------------------
+
+async function loadScans(sessionId, sessionDetails, page = 1) {
+    const container = sessionDetails.querySelector(".session-scans");
+
+    container.innerHTML = `
+        <p class="text-sm text-gray-500">Cargando escaneos...</p>
+    `;
+
+    try {
+        const url = API_SESSION_SCANS.replace(
+            "/0/",
+            `/${sessionId}/`
+        );
+
+        const response = await fetch(
+            `${url}?page=${page}&per_page=${PER_PAGE}`
+        );
+
+        if (!response.ok) throw new Error("Error al obtener escaneos.");
+
+        const data = await response.json();
+
+        container.replaceChildren();
+
+        if (data.items.length === 0) {
+            container.textContent = "Esta sesión no contiene escaneos.";
+            sessionDetails.dataset.loaded = "true";
+            return;
+        }
+
+        data.items.forEach(scan => {
+            const card = document.createElement("div");
+
+            card.className =
+                "border border-gray-200 rounded-lg p-3 mb-3";
+
+            card.innerHTML = `
+                <div class="flex justify-between items-start gap-3">
+
+                    <details class="flex-1 min-w-0"
+                             data-scan-id="${scan.id}">
+
+                        <summary class="cursor-pointer">
+                            <span class="font-medium text-gray-700">
+                                Escaneo #${scan.id}
+                            </span>
+
+                            <div class="text-sm text-gray-500 mt-1">
+                                ${formatDate(scan.record_date)}
+                                · ${scan.sample_count} muestras
+                            </div>
+                        </summary>
+
+                        <div class="scan-samples mt-3 overflow-x-auto">
+                            <p class="text-sm text-gray-500">
+                                Desplegá para consultar las muestras.
+                            </p>
+                        </div>
+
+                    </details>
+
+                    <button
+                        class="delete-scan px-3 py-2 text-sm rounded-lg
+                               bg-red-50 text-red-600 hover:bg-red-100"
+                        data-id="${scan.id}">
+                        Eliminar escaneo
+                    </button>
+
+                </div>
+            `;
+
+            const details = card.querySelector("details");
+
+            details.addEventListener("toggle", () => {
+                if (details.open && !details.dataset.loaded) {
+                    loadSamples(scan.id, details);
+                }
+            });
+
+            card.querySelector(".delete-scan").addEventListener(
+                "click",
+                () => deleteScan(scan.id, sessionId, sessionDetails, page)
+            );
+
+            container.appendChild(card);
+        });
+
+        const pagination = document.createElement("div");
+        pagination.className = "mt-4";
+
+        container.appendChild(pagination);
+
+        renderPagination(
+            data,
+            pagination,
+            newPage => loadScans(sessionId, sessionDetails, newPage)
+        );
+
+        sessionDetails.dataset.loaded = "true";
+
+    } catch (error) {
+        console.error(error);
+        container.textContent = "No se pudieron cargar los escaneos.";
+    }
+}
+
+
+// --------------------------------------------------
+// MUESTRAS
+// --------------------------------------------------
+
+async function loadSamples(scanId, scanDetails, page = 1) {
+    const container = scanDetails.querySelector(".scan-samples");
+
+    container.innerHTML = `
+        <p class="text-sm text-gray-500">Cargando muestras...</p>
+    `;
+
+    try {
+        const url = API_SCAN_SAMPLES.replace(
+            "/0/",
+            `/${scanId}/`
+        );
+
+        const response = await fetch(
+            `${url}?page=${page}&per_page=${PER_PAGE}`
+        );
+
+        if (!response.ok) throw new Error("Error al obtener muestras.");
+
+        const data = await response.json();
+
+        container.replaceChildren();
+
+        if (data.items.length === 0) {
+            container.textContent = "No hay muestras registradas.";
+            scanDetails.dataset.loaded = "true";
+            return;
+        }
+
+        const table = document.createElement("table");
+
+        table.className =
+            "w-full text-sm text-left border-collapse";
+
+        table.innerHTML = `
+            <thead class="bg-gray-100 text-gray-600">
+                <tr>
+                    <th class="p-2">BSSID</th>
+                    <th class="p-2">SSID</th>
+                    <th class="p-2">RSSI crudo</th>
+                    <th class="p-2">Kalman</th>
+                    <th class="p-2">Mediana</th>
+                    <th class="p-2">Media</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        `;
+
+        const tbody = table.querySelector("tbody");
+
+        data.items.forEach(sample => {
+            const row = document.createElement("tr");
+            row.className = "border-b border-gray-100";
+
+            row.innerHTML = `
+                <td class="p-2">${escapeHTML(sample.bssid)}</td>
+                <td class="p-2">${escapeHTML(sample.ssid)}</td>
+                <td class="p-2">${sample.rssi_raw}</td>
+                <td class="p-2">${sample.rssi_kalman_filtered ?? "—"}</td>
+                <td class="p-2">${sample.rssi_median_filtered ?? "—"}</td>
+                <td class="p-2">${sample.rssi_mean_filtered ?? "—"}</td>
+            `;
+
+            tbody.appendChild(row);
+        });
+
+        container.appendChild(table);
+
+        const pagination = document.createElement("div");
+        pagination.className = "mt-4";
+
+        container.appendChild(pagination);
+
+        renderPagination(
+            data,
+            pagination,
+            newPage => loadSamples(scanId, scanDetails, newPage)
+        );
+
+        scanDetails.dataset.loaded = "true";
+
+    } catch (error) {
+        console.error(error);
+        container.textContent = "No se pudieron cargar las muestras.";
+    }
+}
+
+
+// --------------------------------------------------
+// ELIMINACIONES
+// --------------------------------------------------
+
+async function deleteSession(sessionId) {
+    const confirmed = confirm(
+        `¿Eliminar la sesión #${sessionId}?\n\n` +
+        "Se eliminarán todos sus escaneos y muestras. Esta acción no se puede deshacer."
+    );
+
+    if (!confirmed) return;
+
+    const url = API_DELETE_SESSION.replace(
+        "/0",
+        `/${sessionId}`
+    );
+
+    await executeDelete(url, () => loadSessions(currentSessionPage));
+}
+
+
+async function deleteScan(scanId, sessionId, sessionDetails, page) {
+    const confirmed = confirm(
+        `¿Eliminar el escaneo #${scanId}?\n\n` +
+        "También se eliminarán todas las muestras asociadas."
+    );
+
+    if (!confirmed) return;
+
+    const url = API_DELETE_SCAN.replace(
+        "/0",
+        `/${scanId}`
+    );
+
+    await executeDelete(url, async () => {
+        sessionDetails.dataset.loaded = "";
+        await loadScans(sessionId, sessionDetails, page);
+        await loadSessions(currentSessionPage);
+    });
+}
+
+
+async function executeDelete(url, onSuccess) {
+    try {
+        const response = await fetch(url, {
+            method: "DELETE"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "No se pudo completar la eliminación.");
+        }
+
+        alert(data.message);
+        await onSuccess();
+
+    } catch (error) {
+        console.error(error);
+        alert(error.message);
+    }
+}
+
+
+// --------------------------------------------------
+// INICIALIZACIÓN
+// --------------------------------------------------
+
+document.addEventListener("DOMContentLoaded", () => {
+    loadSessions();
+});
+
+</script>
+{% endblock %}

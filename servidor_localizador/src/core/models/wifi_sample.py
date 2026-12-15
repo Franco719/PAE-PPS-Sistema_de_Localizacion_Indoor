@@ -15,6 +15,8 @@ class WiFiSample(db.Model):
     rssi_median_filtered = db.Column(db.Integer, nullable=True) 
     rssi_mean_filtered = db.Column(db.Integer, nullable=True)  
     record_date = db.Column(db.DateTime, default=datetime.now)
+    scan_id = db.Column( db.Integer, db.ForeignKey("Scan.id", ondelete="CASCADE"), nullable=False)
+    scan = db.relationship("Scan", back_populates="samples")
     #filter_method = db.Column(db.String(32), nullable=False)
 
     def __repr__(self):
