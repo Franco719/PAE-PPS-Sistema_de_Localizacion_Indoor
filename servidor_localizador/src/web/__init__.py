@@ -28,10 +28,6 @@ def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
 
     # Carga la configuración de la app
-    if env is None:
-        env = os.getenv("FLASK_ENV", "development")
-
-    app = Flask(__name__, static_folder=static_folder)
     app.config.from_object(config[env])
 
     # Configura OAuth para Google
