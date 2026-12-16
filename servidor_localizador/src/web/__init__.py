@@ -24,7 +24,10 @@ import os
 )"""
 #from src.web.controllers.auth import configure_oauth
 
-def create_app(env="development", static_folder="../../static"):
+def create_app(env=None, static_folder="../../static"):
+    if env is None:
+        env = os.getenv("FLASK_ENV", "development")
+
     app = Flask(__name__, static_folder=static_folder)
 
     # Carga la configuración de la app
