@@ -1,6 +1,6 @@
-from celery import Celery, Task
+#from celery import Celery, Task
 
-
+"""
 def init_celery(app):
     class FlaskTask(Task):
         def __call__(self, *args, **kwargs):
@@ -17,4 +17,4 @@ def init_celery(app):
 
     app.extensions["celery"] = celery
 
-    return celery
+    return celery"""

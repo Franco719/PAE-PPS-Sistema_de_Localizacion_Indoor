@@ -15,8 +15,10 @@ from flask import render_template
 #from web.controllers.payments.handlers.style_date import style as style_date
 #from src.web.upload import storage
 import locale
-from config import REDIS_HOST, REDIS_PORT
-from celery_app import init_celery
+from config import REDIS_HOST, REDIS_PORT, REDIS_URL
+import redis
+import os
+#from celery_app import init_celery
 """from src.web.controllers.teams.handlers.files.sytle_file_names import (
     style as style_file_name,
 )"""
@@ -26,6 +28,10 @@ def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
 
     # Carga la configuración de la app
+    if env is None:
+        env = os.getenv("FLASK_ENV", "development")
+
+    app = Flask(__name__, static_folder=static_folder)
     app.config.from_object(config[env])
 
     # Configura OAuth para Google
@@ -64,15 +70,28 @@ def create_app(env="development", static_folder="../../static"):
     #def seed():
     #    seeds.seed_db()
     
-    # Confuracion de los worker Celery
-    app.config["CELERY"] = {
+    # Redis
+    if REDIS_URL:
+        redis_client = redis.from_url(
+            REDIS_URL,
+            decode_responses=True
+        )
+    else:
+        redis_client = redis.Redis(
+            host=REDIS_HOST,
+            port=REDIS_PORT,
+            decode_responses=True
+        )
+    
+    # Confuracion de los worker Celery. Comentado porque Render no ofrece Celery gratuitamente
+    """app.config["CELERY"] = {
         "broker_url": f"redis://{REDIS_HOST}:{REDIS_PORT}/0",
         "result_backend": f"redis://{REDIS_HOST}:{REDIS_PORT}/1",
         "task_ignore_result": False,
-    }
+    }"""
     
     # Configurar Celery
-    init_celery(app)
+    # init_celery(app) Comentado porque Render no ofrece Celery gratuitamente
 
     locale.setlocale(locale.LC_TIME, 'es_ES.UTF-8')
 

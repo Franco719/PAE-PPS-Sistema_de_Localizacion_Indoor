@@ -21,25 +21,6 @@ services:
       - redis
       - db
 
-  celery_worker:
-    image: servidor-localizador:latest
-    command: celery -A celery_worker.celery worker --loglevel=info --concurrency=1
-    volumes:
-      - .:/app
-    env_file:
-      - .env
-    environment:
-      - DB_HOST=db
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
-      - MODELS_PATH=/app/src/core/inference/trained_models
-      - CELERY_BROKER_URL=redis://redis:6379/0
-      - CELERY_RESULT_BACKEND=redis://redis:6379/0
-    depends_on:
-      - redis
-      - db
-
-
   redis:
     image: redis:7-alpine
     ports:

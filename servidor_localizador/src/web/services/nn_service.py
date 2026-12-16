@@ -3,7 +3,7 @@ from src.core.inference.nn_model import NNModel
 from src.core.models.nn_training import Training, TrainingState
 import pandas as pd
 from src.core.inference.models_manager import ModelManager
-from src.core.training_task import execute_training
+#from src.core.training_task import execute_training
 from src.core.database import redis_client
 #from src.core.filters.filter_manager import prediction_filter
 from datetime import datetime
@@ -19,7 +19,8 @@ class NNService:
             name = Training_name
         )
         
-        execute_training.delay(training.id)
+        # execute_training.delay(training.id) Comentado porque Render no ofrece Celery gratuitamente
+        self.training_nn(training.id)
         # Devolver el identificador sin esperar el resultado.
         return training.id
     

@@ -19,7 +19,7 @@ class ProductionConfig(Config):
     """
 
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL")
-    SECRET_KEY = os.environ.get("BCRYPT_SECRET_KEY")
+    SECRET_KEY = os.environ.get("SECRET_KEY")
     SQLALCHEMY_ENGINE_OPTIONS = {
         "pool_size": 10,
         "pool_recycle": 60,
