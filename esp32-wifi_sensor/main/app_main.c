@@ -11,6 +11,8 @@
 #include "wifi_helpers.h" // Se trae la funcion connect_wifi y wifi_scan
 #include "helpers.h"
 #include "config.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 
 // Creamos un grupo de eventos para avisarle al programa cuándo tenemos IP
@@ -59,8 +61,8 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &event_handler, NULL, NULL));
     ESP_ERROR_CHECK(esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &event_handler, NULL, NULL));
 
-    // Colección de datos en el Stack del main (A salvo)
-    wifi_ap_record_t wifi_record[MAX_SCAN_RECORDS];
+    // Colección de datos en memoria estática
+    static wifi_ap_record_t wifi_record[MAX_SCAN_RECORDS];
 
     // 🔄 BUCLE INFINITO DE LOCALIZACIÓN
     while (1) {
@@ -73,11 +75,16 @@ void app_main(void)
         // Limpiamos por completo el array llenándolo con ceros en cada ciclo
         memset(wifi_record, 0, sizeof(wifi_record));
 
+        
         // PASO A: Escanear el aire (Guarda los dBm de las redes vecinas)
         wifi_scan(wifi_record); 
-
+        
+        ESP_LOGI(APP_TAG, "Stack libre: %u bytes", (unsigned int) uxTaskGetStackHighWaterMark(NULL));
+        
         // PASO B: Conectarse a la red objetivo para poder transmitir
         connect_wifi(wifi_record);
+
+        ESP_LOGI(APP_TAG, "Stack libre: %u bytes", (unsigned int) uxTaskGetStackHighWaterMark(NULL));
 
         // PASO C: Sincronización en C. El programa se frena acá de forma segura 
         // esperando hasta 5 segundos a que el router de IP.
@@ -88,17 +95,32 @@ void app_main(void)
                                               pdMS_TO_TICKS(5000)); // Timeout de 5 seg
 
         if (bits & WIFI_CONNECTED_BIT) {
+
+            ESP_LOGI(APP_TAG, "Stack libre: %u bytes", (unsigned int) uxTaskGetStackHighWaterMark(NULL));
+
+            // Sincronizar la hora
+            initialize_sntp();
+
+            ESP_LOGI(APP_TAG, "Stack libre: %u bytes", (unsigned int) uxTaskGetStackHighWaterMark(NULL));
+
             ESP_LOGW(APP_TAG, "¡Listo para enviar datos al servidor!");
             
             // sizeof da la longitud en bits
             uint8_t cant_wifi_records = sizeof(wifi_record) / sizeof(wifi_record[0]);
 
+            ESP_LOGI(APP_TAG, "Stack libre: %u bytes", (unsigned int) uxTaskGetStackHighWaterMark(NULL));
+
             send_data_to_server(wifi_record, cant_wifi_records); 
+
+            ESP_LOGI(APP_TAG, "Stack libre: %u bytes", (unsigned int) uxTaskGetStackHighWaterMark(NULL));
             
             vTaskDelay(pdMS_TO_TICKS(1000)); // Esperamos un segundo a que termine de transmitir
             
             // PASO E: Nos desconectamos para dejar el chip limpio para el próximo escaneo
             esp_wifi_disconnect();
+
+            ESP_LOGI(APP_TAG, "Stack libre: %u bytes", (unsigned int) uxTaskGetStackHighWaterMark(NULL));
+
         } else {
             ESP_LOGE(APP_TAG, "No se pudo obtener IP a tiempo. Saltando envío en este ciclo.");
         }

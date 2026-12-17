@@ -5,6 +5,9 @@
 #include "esp_wifi.h"
 #include "esp_log.h"
 #include "config.h"
+#include "esp_crt_bundle.h"
+#include "esp_sntp.h"
+#include <time.h>
 
 void send_data_to_server(wifi_ap_record_t *records, int cant)
 {
@@ -68,21 +71,20 @@ void send_data_to_server(wifi_ap_record_t *records, int cant)
     char *post_data = cJSON_PrintUnformatted(root);
 
     // 2. Configurar el cliente HTTP de ESP-IDF
+    /*esp_http_client_config_t config = {
+        .url = SERVER_LOCATE_IP,
+        .method = HTTP_METHOD_POST,
+    };
+
+    esp_http_client_handle_t client = esp_http_client_init(&config);*/
+
+    // Para HTTPS
     esp_http_client_config_t config = {
         .url = SERVER_LOCATE_IP,
         .method = HTTP_METHOD_POST,
-    };
-
-    esp_http_client_handle_t client = esp_http_client_init(&config);
-
-    // Para HTTPS, no funciona pero es por aca
-    /*esp_http_client_config_t config = {
-        .url = SERVER_LOCATE_IP,
-        .transport_type = HTTP_TRANSPORT_OVER_SSL,
-        .method = HTTP_METHOD_POST,
         .crt_bundle_attach = esp_crt_bundle_attach,
     };
-    esp_http_client_handle_t client = esp_http_client_init(&config);*/
+    esp_http_client_handle_t client = esp_http_client_init(&config);
 
     // Encabezados HTTP
     esp_http_client_set_header(client, "API-Key", API_SECRET_KEY);
@@ -105,4 +107,43 @@ void send_data_to_server(wifi_ap_record_t *records, int cant)
     esp_http_client_cleanup(client);
     cJSON_Delete(root);
     free(post_data);
+}
+
+
+void initialize_sntp(void)
+{
+    static bool sntp_initialized = false;
+
+    if (!sntp_initialized) {
+        ESP_LOGI(APP_TAG, "Inicializando SNTP...");
+
+        esp_sntp_setoperatingmode(SNTP_OPMODE_POLL);
+        esp_sntp_setservername(0, "pool.ntp.org");
+        esp_sntp_init();
+
+        sntp_initialized = true;
+    }
+
+    time_t now = 0;
+    struct tm timeinfo = {0};
+
+    int retry = 0;
+    const int max_retries = 20;
+
+    while (timeinfo.tm_year < (2020 - 1900) && retry < max_retries) {
+        ESP_LOGI(APP_TAG, "Esperando sincronizacion de hora...");
+
+        vTaskDelay(pdMS_TO_TICKS(500));
+
+        time(&now);
+        localtime_r(&now, &timeinfo);
+
+        retry++;
+    }
+
+    if (timeinfo.tm_year < (2020 - 1900)) {
+        ESP_LOGE(APP_TAG, "No se pudo sincronizar la hora");
+    } else {
+        ESP_LOGI(APP_TAG, "Hora sincronizada correctamente");
+    }
 }

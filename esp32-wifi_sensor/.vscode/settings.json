@@ -33,5 +33,5 @@
     "--query-driver=**",
     "--compile-commands-dir=/home/franco/Documentos/Facultad/Proyecto FInal/fast_scan/build"
   ],
-  "idf.flashType": "JTAG"
+  "idf.flashType": "UART"
 }
