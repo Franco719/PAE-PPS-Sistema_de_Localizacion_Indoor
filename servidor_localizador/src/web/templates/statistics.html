@@ -55,6 +55,32 @@
 
     </div>
 
+    <form method="GET"
+        action="{{ url_for('estadisticas_predicciones.statistics_view') }}">
+
+        <label for="filter_method">
+            Método de filtrado
+        </label>
+
+        <select id="filter_method"
+                name="filter_method"
+                onchange="this.form.submit()">
+
+            <option value="" {% if not selected_filter %}selected{% endif %}>
+                Todos
+            </option>
+
+            {% for method in filter_methods %}
+                <option value="{{ method }}"
+                    {% if selected_filter == method %}selected{% endif %}>
+                    {{ method }}
+                </option>
+            {% endfor %}
+
+        </select>
+
+    </form>
+
     <!-- Gráficos principales -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
 

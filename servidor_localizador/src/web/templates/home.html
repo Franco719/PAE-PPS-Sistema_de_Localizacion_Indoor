@@ -166,6 +166,37 @@
 
             </div>
 
+            <!-- GESTIÓN DE MUESTRAS -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200
+                        p-6 flex flex-col">
+
+                <div class="text-4xl mb-4">
+                    🗂️
+                </div>
+
+                <h3 class="text-lg font-bold text-gray-800 mb-2">
+                    Gestión de Muestras
+                </h3>
+
+                <p class="text-sm text-gray-500 leading-relaxed flex-grow">
+
+                    Consultá y administrá las muestras Wi-Fi recopiladas por los
+                    distintos nodos. Explorá los escaneos realizados y gestioná
+                    las sesiones de muestreo, incluyendo sus registros y mediciones.
+
+                </p>
+
+                <a href="{{ url_for('modulo_gestion_muestras.management_view') }}"
+                class="mt-6 inline-flex justify-center items-center
+                        bg-blue-600 hover:bg-blue-700 text-white
+                        font-semibold py-2.5 px-4 rounded-lg transition">
+
+                    Ir al módulo →
+
+                </a>
+
+            </div>
+
         </div>
 
     </section>

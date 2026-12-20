@@ -5,6 +5,15 @@ from src.core.models.prediction import PredictionHistory
 
 
 class PredictionStatisticsService:
+    
+    @staticmethod
+    def _apply_filter(query, filter_method):
+        if filter_method is not None:
+            query = query.filter(
+                PredictionHistory.filter_method == filter_method
+            )
+
+        return query
 
     @staticmethod
     def _percentage(value, total):
@@ -13,23 +22,38 @@ class PredictionStatisticsService:
         return round((value / total) * 100, 2)
 
     @classmethod
-    def get_general_statistics(cls):
-        total = db.session.query(
-            func.count(PredictionHistory.id)
-        ).scalar() or 0
+    def get_general_statistics(cls, filter_method=None):
 
-        validated = db.session.query(
-            func.count(PredictionHistory.id)
-        ).filter(
-            PredictionHistory.real_room.isnot(None)
-        ).scalar() or 0
+        query = db.session.query(
+            func.count(PredictionHistory.id).label("total"),
+            func.sum(
+                case(
+                    (PredictionHistory.real_room.isnot(None), 1),
+                    else_=0
+                )
+            ).label("validated"),
+            func.sum(
+                case(
+                    (
+                        PredictionHistory.real_room.isnot(None)
+                        & (
+                            PredictionHistory.predicted_room
+                            == PredictionHistory.real_room
+                        ),
+                        1
+                    ),
+                    else_=0
+                )
+            ).label("correct")
+        )
 
-        correct = db.session.query(
-            func.count(PredictionHistory.id)
-        ).filter(
-            PredictionHistory.real_room.isnot(None),
-            PredictionHistory.predicted_room == PredictionHistory.real_room
-        ).scalar() or 0
+        query = cls._apply_filter(query, filter_method)
+
+        result = query.one()
+
+        total = result.total or 0
+        validated = result.validated or 0
+        correct = result.correct or 0
 
         incorrect = validated - correct
         pending = total - validated
@@ -95,8 +119,9 @@ class PredictionStatisticsService:
         return comparison
 
     @classmethod
-    def get_room_statistics(cls):
-        results = db.session.query(
+    def get_room_statistics(cls, filter_method=None):
+
+        query = db.session.query(
             PredictionHistory.real_room,
             func.count(PredictionHistory.id).label("total"),
             func.sum(
@@ -111,7 +136,11 @@ class PredictionStatisticsService:
             ).label("correct")
         ).filter(
             PredictionHistory.real_room.isnot(None)
-        ).group_by(
+        )
+
+        query = cls._apply_filter(query, filter_method)
+
+        results = query.group_by(
             PredictionHistory.real_room
         ).all()
 
@@ -133,15 +162,20 @@ class PredictionStatisticsService:
         return statistics
 
     @classmethod
-    def get_confusion_matrix(cls):
-        results = db.session.query(
+    def get_confusion_matrix(cls, filter_method=None):
+
+        query = db.session.query(
             PredictionHistory.real_room,
             PredictionHistory.predicted_room,
             func.count(PredictionHistory.id).label("total")
         ).filter(
             PredictionHistory.real_room.isnot(None),
             PredictionHistory.predicted_room.isnot(None)
-        ).group_by(
+        )
+
+        query = cls._apply_filter(query, filter_method)
+
+        results = query.group_by(
             PredictionHistory.real_room,
             PredictionHistory.predicted_room
         ).order_by(
@@ -159,16 +193,14 @@ class PredictionStatisticsService:
         ]
 
     @classmethod
-    def get_daily_statistics(cls):
-        results = db.session.query(
+    def get_daily_statistics(cls, filter_method=None):
+
+        query = db.session.query(
             func.date(PredictionHistory.prediction_date).label("date"),
             func.count(PredictionHistory.id).label("total"),
             func.sum(
                 case(
-                    (
-                        PredictionHistory.real_room.isnot(None),
-                        1
-                    ),
+                    (PredictionHistory.real_room.isnot(None), 1),
                     else_=0
                 )
             ).label("validated"),
@@ -186,7 +218,11 @@ class PredictionStatisticsService:
                     else_=0
                 )
             ).label("correct")
-        ).group_by(
+        )
+
+        query = cls._apply_filter(query, filter_method)
+
+        results = query.group_by(
             func.date(PredictionHistory.prediction_date)
         ).order_by(
             func.date(PredictionHistory.prediction_date)
@@ -204,11 +240,11 @@ class PredictionStatisticsService:
         ]
 
     @classmethod
-    def get_dashboard_statistics(cls):
+    def get_dashboard_statistics(cls, filter_method=None):
         return {
-            "general": cls.get_general_statistics(),
+            "general": cls.get_general_statistics(filter_method),
             "filters": cls.get_filter_comparison(),
-            "rooms": cls.get_room_statistics(),
-            "confusion_matrix": cls.get_confusion_matrix(),
-            "daily": cls.get_daily_statistics()
+            "rooms": cls.get_room_statistics(filter_method),
+            "confusion_matrix": cls.get_confusion_matrix(filter_method),
+            "daily": cls.get_daily_statistics(filter_method)
         }
