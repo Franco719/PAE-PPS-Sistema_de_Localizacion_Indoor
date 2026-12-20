@@ -43,7 +43,15 @@ class NNModel:
 
         samples = WiFiSample.get_samples_order_by_time()
 
-        cant_samples = len(samples)
+        # Seleccionamos únicamente las muestras que tienen
+        # un valor disponible para el filtro seleccionado.
+        valid_samples = [
+            sample
+            for sample in samples
+            if getattr(sample, filter_column) is not None
+        ]
+
+        cant_samples = len(valid_samples)
 
         if cant_samples < self.CANT_SAMPLES_REQUIRED:
             return {
@@ -51,27 +59,26 @@ class NNModel:
                 "stage": "data_preparation",
                 "state": "insufficient_data",
                 "message": [
-                    f"Se necesitan al menos {self.CANT_SAMPLES_REQUIRED} muestras. Se encontraron {cant_samples}."
+                    f"Se necesitan al menos "
+                    f"{self.CANT_SAMPLES_REQUIRED} muestras. "
+                    f"Se encontraron {cant_samples}."
                 ],
-                "cant_samples_availables": cant_samples,
+                "cant_samples_available": cant_samples,
                 "cant_samples_required": self.CANT_SAMPLES_REQUIRED
             }
 
         self.df = pd.DataFrame([
             {
-                "room": sample.room,
-                "record_date": sample.record_date,
+                "scan_id": sample.scan_id,
+                "room": sample.scan.room,
                 "bssid": sample.bssid,
                 "rssi_filtered": getattr(sample, filter_column)
             }
-            for sample in samples
-            if getattr(sample, filter_column) is not None
+            for sample in valid_samples
         ])
 
-        self.df["scan_date"] = (self.df["record_date"].dt.floor("s"))
-
         self.df = self.df.pivot_table(
-            index=["scan_date", "room"],
+            index=["scan_id", "room"],
             columns="bssid",
             values="rssi_filtered",
             aggfunc="mean"
@@ -79,7 +86,6 @@ class NNModel:
 
         self.df = self.df.fillna(-100)
 
-        # Información resumida para el servicio.
         rooms = self.df["room"].str.strip()
 
         self.y = rooms
@@ -88,11 +94,11 @@ class NNModel:
             "success": True,
             "stage": "data_preparation",
             "state": "finished",
-            "message": "DataFrame preparado correctmente.",
+            "message": "DataFrame preparado correctamente.",
             "cant_samples_available": cant_samples,
             "cant_scans_generated": len(self.df),
             "cant_characteristics": len(
-                self.df.drop(columns=["scan_date", "room"]).columns
+                self.df.drop(columns=["scan_id", "room"]).columns
             ),
             "cant_rooms": int(rooms.nunique()),
             "rooms": sorted(rooms.unique().tolist())
@@ -109,7 +115,7 @@ class NNModel:
             }
 
         self.x = self.df.drop(
-            columns=["scan_date", "room"]
+            columns=["scan_id", "room"]
         )
 
         self.y = self.df["room"].str.strip()
